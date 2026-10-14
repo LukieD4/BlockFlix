@@ -1,0 +1,5 @@
+tmdb_dataset/
+py_fetch_apikeys.py
+.venv/
+__pycache__/
+.vscode/
