@@ -1,0 +1,1 @@
+If you hover on a genre, the link will expose its related genre ID
