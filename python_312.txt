@@ -1,4 +1,0 @@
-Because the uni computers are a pain in the neck, use the command below.
-Thanks me from the past :3
-
-& "C:\Users\melsm\OneDrive - Buckinghamshire New University\Python312\python.exe" -m venv .venv

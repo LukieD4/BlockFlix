@@ -1,0 +1,11 @@
+Because the uni computers are a pain in the neck, use the command below.
+Thanks me from the past :3
+
+
+IF IT CRASHES OR FAILS, THE PATH LENGTH LIMIT GOT REACHED!! Try going upward in directories.
+
+& "C:\Users\melsm\OneDrive - Buckinghamshire New University\Python312\python.exe" -m venv .venv
+
+& "C:\Users\22522147\OneDrive - Buckinghamshire New University\Python312\python.exe" -m venv .venv
+
+"C:\Users\22522147\OneDrive - Buckinghamshire New University\Python312\python.exe" -m venv .venv
