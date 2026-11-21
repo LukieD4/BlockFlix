@@ -10,21 +10,27 @@ add_executable(BlockFlix main.cpp)
 
 target_link_libraries(BlockFlix PRIVATE Qt6::Widgets)
 
-find_program(WINDEPLOYQT_EXECUTABLE windeployqt
-    HINTS "${Qt6_DIR}/../../../bin" "C:/Qt/6.12.0/mingw_64/bin")
-if(NOT WINDEPLOYQT_EXECUTABLE)
-    message(WARNING "windeployqt not found - 'run' will fail to deploy Qt DLLs")
+# Copy Qt DLLs and plugins next to the exe so it can launch
+if(WIN32)
+    find_program(WINDEPLOYQT_EXECUTABLE windeployqt
+        HINTS "${Qt6_DIR}/../../../bin"
+    )
+    if(WINDEPLOYQT_EXECUTABLE)
+        add_custom_command(TARGET BlockFlix POST_BUILD
+            COMMAND "${WINDEPLOYQT_EXECUTABLE}" --no-translations "$<TARGET_FILE:BlockFlix>"
+        )
+    else()
+        message(WARNING "windeployqt not found - BlockFlix.exe may fail to start")
+    endif()
 endif()
 
 # "run" task: builds BlockFlix if needed, then launches it
 add_custom_target(run
-    COMMAND ${WINDEPLOYQT_EXECUTABLE} $<TARGET_FILE:BlockFlix>
     COMMAND $<TARGET_FILE:BlockFlix>
     WORKING_DIRECTORY $<TARGET_FILE_DIR:BlockFlix>
     USES_TERMINAL
 )
 add_dependencies(run BlockFlix)
-
 
 # 21/11/26, movies.csv now copies the dataset next to the exe upon build
 add_custom_command(TARGET BlockFlix POST_BUILD

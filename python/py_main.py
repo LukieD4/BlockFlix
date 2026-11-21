@@ -34,7 +34,7 @@ class App:
 
     def __init__(self):
         self.root = Tk()
-        self.root.title("Blockflix")
+        self.root.title("BlockFlix")
         self.root.geometry("800x600")
         self.root.minsize(400, 300)
 
