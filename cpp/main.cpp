@@ -54,7 +54,8 @@ int main(int argc, char *argv[])
     QApplication app(argc, argv);
 
     // our storage method: a vector holding every Movie for us
-    std::vector<Movie> movies = load_movies("movies.csv");
+    // std::vector<Movie> movies = load_movies("movies_10k.csv");
+    std::vector<Movie> movies = load_movies("movies_60k.csv");
 
     // qt window setup
     QWidget window;

@@ -46,6 +46,7 @@ add_dependencies(run BlockFlix)
 # 21/11/26, movies.csv now copies the dataset next to the exe upon build
 add_custom_command(TARGET BlockFlix POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            ${CMAKE_CURRENT_SOURCE_DIR}/tmdb_dataset/movies.csv
+            ${CMAKE_CURRENT_SOURCE_DIR}/tmdb_dataset/movies_10k.csv
+            ${CMAKE_CURRENT_SOURCE_DIR}/tmdb_dataset/movies_60k.csv
             $<TARGET_FILE_DIR:BlockFlix>
 )
