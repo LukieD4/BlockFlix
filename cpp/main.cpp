@@ -1,15 +1,23 @@
 #include <QApplication>
-#include <QPushButton>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QString>
+#include <QVBoxLayout>
+#include <QWidget>
+#include <QComboBox>
+#include <QComboBox>
+#include <QHBoxLayout>
+#include <QTextEdit>
 
-#include <stack>
+#include <chrono>      // provides more accurate times than epoch
+
 #include <iostream>
+#include <string>
+#include <vector>
 
-#include <fstream>
-#include <filesystem>
+#include "movies.h"
 
 using namespace std;
-
-const std::string MOVIES_CSV_FILE = "movies.csv";
 
 struct Node {
     int value;
@@ -17,27 +25,14 @@ struct Node {
 };
 
 
-
-
-struct Movie {
-    int id = 0; //for future, assign a value as to not set it random data
-    std::string title;
-    std::string release_date; //uses the ISO 8601 date format (YYYY-MM-DD)
-    float popularity;
-    float vote_average;
-    int vote_count;
-    std::string genres;
-};
-
-
 int test() {
     // Pointer in RAM holding no address yet, but holds the value of nullptr (points to nothing)
-    Node *head = nullptr; 
-    
+    Node *head = nullptr;
+
     // "8 bytes" on 64-bit systems, "4 bytes" on 32-bit systems. Interesting.
     std::cout << "Size of nullptr: " << sizeof(nullptr) << "\n";
 
-    
+
     for (int i=1; i<=3; i++) {
         Node *n = new Node; // adds a new Node to memory, n holds its address
 
@@ -54,27 +49,76 @@ int test() {
 }
 
 
-
-
-
-int window_main(int argc, char *argv[])
+int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);
 
-    QPushButton button("Hello Qt!");
-    button.resize(300, 100);
-    button.show();
+    // our storage method: a vector holding every Movie for us
+    std::vector<Movie> movies = load_movies("movies.csv");
 
-    return app.exec();
-}
+    // qt window setup
+    QWidget window;
+    window.setWindowTitle("BlockFlix");
+    window.resize(600, 400);
 
+    QVBoxLayout *layout = new QVBoxLayout(&window);
+    QLineEdit *search_box = new QLineEdit;
+    QListWidget *results = new QListWidget;
+    search_box->setPlaceholderText("Search movies...");
 
-int main(int argc, char *argv[])
-{
-    std::ifstream file(MOVIES_CSV_FILE);
-    if (!file.is_open()) {
-        std::cout << "Failed to open file " << MOVIES_CSV_FILE << "\n";
-        return 1;
+    // dropdown list of movie genres
+    QComboBox *genre_dropdown = new QComboBox;
+    genre_dropdown->addItem("All Genres");
+    for (const std::string &genre : GENRES) {
+        genre_dropdown->addItem(QString::fromStdString(genre));
     }
-    window_main(argc, argv);
+
+    // debug timing
+    QTextEdit *debug_timing_text = new QTextEdit;
+    debug_timing_text->setReadOnly(true);
+    debug_timing_text->setText("tba");
+    debug_timing_text->setFixedHeight(25); // set a fixed height for the debug text area
+
+
+    // add the widgets
+    QHBoxLayout *top_row = new QHBoxLayout;   // widgets sit left to right
+    top_row->addWidget(search_box, 1);        // the 1 essentially means "take all the spare width"
+    top_row->addWidget(genre_dropdown);       // no number set so it only goes as wide as it needs
+    layout->addLayout(top_row);               // puts the row into the vertical layout
+    layout->addWidget(results);               // the results list goes underneath the row
+    layout->addWidget(debug_timing_text);  
+
+    // Fills the list with every movie whose title contains the typed text
+    auto search = [&](const QString &text) {
+
+        auto start_poll = std::chrono::steady_clock::now();
+
+        results->clear();
+        int shown = 0;
+
+        for (const Movie &m : movies) {
+            QString title = QString::fromStdString(m.title);
+            if (title.contains(text, Qt::CaseInsensitive)) {
+                results->addItem(title);
+                shown++;
+            }
+        }
+
+        auto end_poll = std::chrono::steady_clock::now();
+        std::chrono::duration<double, std::milli> elapsed = end_poll - start_poll;
+        double ms = elapsed.count();          // e.g. 27.360
+        double seconds = ms / 1000.0;         // e.g. 0.027360
+        debug_timing_text->setText(
+            QString("Search took %1 ms (%2s) for %3 results")
+                .arg(ms, 0, 'f', 3)           // fills %1, 3 dp
+                .arg(seconds, 0, 'f', 6)      // fills %2, 6 dp
+                .arg(shown));                 // fills %3, entries in search
+    };
+
+    // Run the search every time the text in the box changes
+    QObject::connect(search_box, &QLineEdit::textChanged, search);
+    search("");                               // fill the list once at the start
+
+    window.show();
+    return app.exec();
 }

@@ -4,11 +4,22 @@ project(BlockFlix)
 
 set(CMAKE_CXX_STANDARD 17)
 
+# Single-config generators (MinGW Makefiles) ignore "--config Debug",
+# so default to a Debug build when none is chosen. This adds -g for GDB.
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE Debug CACHE STRING "Build type" FORCE)
+endif()
+
 find_package(Qt6 REQUIRED COMPONENTS Widgets)
 
 add_executable(BlockFlix main.cpp)
 
 target_link_libraries(BlockFlix PRIVATE Qt6::Widgets)
+
+# Makes out-of-range vector/string access abort with a readable message
+target_compile_definitions(BlockFlix PRIVATE
+    $<$<CONFIG:Debug>:_GLIBCXX_ASSERTIONS>
+)
 
 # Copy Qt DLLs and plugins next to the exe so it can launch
 if(WIN32)
