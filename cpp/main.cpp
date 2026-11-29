@@ -1,21 +1,12 @@
-#include <QApplication>
-#include <QLineEdit>
-#include <QListWidget>
-#include <QString>
-#include <QVBoxLayout>
-#include <QWidget>
-#include <QComboBox>
-#include <QComboBox>
-#include <QHBoxLayout>
-#include <QTextEdit>
+#include "includes.h"
+#include "movies.h"
+#include "crud.h"
 
 #include <chrono>      // provides more accurate times than epoch
-
 #include <iostream>
-#include <string>
 #include <vector>
 
-#include "movies.h"
+
 
 using namespace std;
 
@@ -54,8 +45,8 @@ int main(int argc, char *argv[])
     QApplication app(argc, argv);
 
     // our storage method: a vector holding every Movie for us
-    // std::vector<Movie> movies = load_movies("movies_10k.csv");
-    std::vector<Movie> movies = load_movies("movies_60k.csv");
+    // std::vector<Movie> movies = load_scratch_movies_csv("movies_10k.csv");
+    std::vector<Movie> movies = load_scratch_movies_csv("movies_60k.csv");
 
     // qt window setup
     QWidget window;
@@ -74,6 +65,21 @@ int main(int argc, char *argv[])
         genre_dropdown->addItem(QString::fromStdString(genre));
     }
 
+    // dropdown list of ascending orders
+    QComboBox *ascension_dropdown = new QComboBox;
+    ascension_dropdown->addItem("A to Z");
+    ascension_dropdown->addItem("Z to A");
+    ascension_dropdown->addItem("0 to 9");
+    ascension_dropdown->addItem("9 to 0");
+
+    // third entry to top row
+    QPushButton *submit_btn = new QPushButton;
+    submit_btn->setText("Submit");
+
+    // fourth top row
+    QPushButton *manage_btn = new QPushButton;
+    manage_btn->setText("Manage");
+
     // debug timing
     QTextEdit *debug_timing_text = new QTextEdit;
     debug_timing_text->setReadOnly(true);
@@ -83,7 +89,10 @@ int main(int argc, char *argv[])
 
     // add the widgets
     QHBoxLayout *top_row = new QHBoxLayout;   // widgets sit left to right
-    top_row->addWidget(search_box, 1);        // the 1 essentially means "take all the spare width"
+    top_row->addWidget(search_box);        //
+    top_row->addWidget(submit_btn);        //
+    top_row->addWidget(manage_btn);          //
+    top_row->addWidget(ascension_dropdown);          //
     top_row->addWidget(genre_dropdown);       // no number set so it only goes as wide as it needs
     layout->addLayout(top_row);               // puts the row into the vertical layout
     layout->addWidget(results);               // the results list goes underneath the row
@@ -116,8 +125,16 @@ int main(int argc, char *argv[])
                 .arg(shown));                 // fills %3, entries in search
     };
 
+    // Bind manage
+    QObject::connect(manage_btn, &QPushButton::clicked, [&]() {
+        // summons new window
+        crud_main(movies);
+    });
+
     // Run the search every time the text in the box changes
-    QObject::connect(search_box, &QLineEdit::textChanged, search);
+    QObject::connect(submit_btn, &QPushButton::clicked, [&]() {
+        search(search_box->text());
+    });
     search("");                               // fill the list once at the start
 
     window.show();

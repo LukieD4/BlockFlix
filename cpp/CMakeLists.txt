@@ -12,9 +12,19 @@ endif()
 
 find_package(Qt6 REQUIRED COMPONENTS Widgets)
 
-add_executable(BlockFlix main.cpp)
+add_executable(BlockFlix main.cpp crud.cpp)
 
 target_link_libraries(BlockFlix PRIVATE Qt6::Widgets)
+
+# Close a running BlockFlix.exe before linking, otherwise Windows locks the
+# file and the build fails with "Permission denied". Always exits 0, so the
+# build carries on when BlockFlix isn't running.
+if(WIN32)
+    add_custom_command(TARGET BlockFlix PRE_LINK
+        COMMAND powershell -NoProfile -Command "Stop-Process -Name BlockFlix -Force -ErrorAction SilentlyContinue; exit 0"
+        VERBATIM
+    )
+endif()
 
 # Makes out-of-range vector/string access abort with a readable message
 target_compile_definitions(BlockFlix PRIVATE

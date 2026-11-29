@@ -24,7 +24,7 @@ struct Movie {
 
 // Cuts one line of the CSV into pieces at each comma.
 // Commas inside quotes dont count, e.g. "Science Fiction, Action" keeps as one piece.
-std::vector<std::string> split_line(const std::string &line) {
+inline std::vector<std::string> split_line(const std::string &line) {
     std::vector<std::string> pieces;
     std::string current;
     bool in_quotes = false;
@@ -45,14 +45,24 @@ std::vector<std::string> split_line(const std::string &line) {
 
 // Reads the whole CSV file and puts into a vector of Movies.
 // If the file can't be opened, the vector is empty.
-std::vector<Movie> load_movies(const std::string &path) {
+inline std::vector<Movie> load_scratch_movies_csv(const std::string &path) {
     std::vector<Movie> movies;
-    std::ifstream file(path);
+    std::ifstream original_file(path);
+
+    // clone original file
+    std::ofstream write_scratch_file("scratch_" + path);
+    write_scratch_file << original_file.rdbuf();
+    original_file.close();
+    write_scratch_file.close();
+
+    // read from scratch file
+    std::ifstream scratch_file("scratch_" + path);
+
     std::string line;
 
-    std::getline(file, line);                 // skips the header lines (id, movie_title, etc)
+    std::getline(scratch_file, line);                 // skips the header lines (id, movie_title, etc)
 
-    while (std::getline(file, line)) {
+    while (std::getline(scratch_file, line)) {
 
         std::vector<std::string> p = split_line(line);
         if (p.size() < CSV_TOTAL_COLUMNS) {
