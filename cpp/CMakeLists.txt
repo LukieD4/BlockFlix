@@ -10,6 +10,11 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Debug CACHE STRING "Build type" FORCE)
 endif()
 
+if(WIN32)
+    file(GLOB _qt_candidates "C:/Qt/6.*/mingw_64")
+    list(APPEND CMAKE_PREFIX_PATH ${_qt_candidates} "$ENV{QTDIR}")
+endif()
+
 find_package(Qt6 REQUIRED COMPONENTS Widgets)
 
 add_executable(BlockFlix main.cpp crud.cpp)
@@ -57,6 +62,6 @@ add_dependencies(run BlockFlix)
 add_custom_command(TARGET BlockFlix POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
             ${CMAKE_CURRENT_SOURCE_DIR}/tmdb_dataset/movies_10k.csv
-            ${CMAKE_CURRENT_SOURCE_DIR}/tmdb_dataset/movies_60k.csv
+            ${CMAKE_CURRENT_SOURCE_DIR}/tmdb_dataset/movies_70k.csv
             $<TARGET_FILE_DIR:BlockFlix>
 )
