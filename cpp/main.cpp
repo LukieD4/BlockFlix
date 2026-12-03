@@ -51,8 +51,8 @@ int main(int argc, char *argv[])
     QApplication app(argc, argv);
 
     // our storage method: a vector holding every Movie for us
-    std::vector<Movie> movies = load_scratch_movies_csv("movies_10k.csv");
-    // std::vector<Movie> movies = load_scratch_movies_csv("movies_70k.csv");
+    // std::vector<Movie> movies = load_scratch_movies_csv("movies_10k.csv");
+    std::vector<Movie> movies = load_scratch_movies_csv("movies_70k.csv");
 
     // algorithm defauls
     std::string algo_choice = "Bubble Sort";  // default algorithm
@@ -130,7 +130,7 @@ int main(int argc, char *argv[])
 
 
     // Fills the list with every movie whose title contains the typed text
-    auto search = [&](const QString &text) {
+    auto search = [&](const QString &inputQuery, const QString &genreFilter = "All Genres") {
 
         Clock search_clock;
         search_clock.start();
@@ -140,7 +140,8 @@ int main(int argc, char *argv[])
 
         for (const Movie &m : movies) {
             QString title = QString::fromStdString(m.title);
-            if (title.contains(text, Qt::CaseInsensitive)) {
+            QString genre = QString::fromStdString(m.genres);
+            if (title.contains(inputQuery, Qt::CaseInsensitive) && (genreFilter == "All Genres" || genre == genreFilter)) {
                 results->addItem(title);
                 shown++;
             }
@@ -190,9 +191,18 @@ int main(int argc, char *argv[])
         std::cout << "\nSorting time: "+ascension_clock.elapsed_str();
     });
 
+    // Refreshes list WITH the applied sort algorithm
+    QObject::connect(genre_dropdown, &QComboBox::currentTextChanged, [&](const QString &choice) {
+        Clock genre_dropdown_clock;
+        genre_dropdown_clock.start();
+        
+        search(search_box->text(), choice);
+        std::cout << "\nSorting time: "+genre_dropdown_clock.elapsed_str();
+    });
+
     // Run the search every time the text in the box changes
     QObject::connect(submit_btn, &QPushButton::clicked, [&]() {
-        search(search_box->text());
+        search(search_box->text(), genre_dropdown->currentText());
     });
     search("");                               // fill the list once at the start
 
