@@ -25,10 +25,10 @@ target_link_libraries(BlockFlix PRIVATE Qt6::Widgets)
 # file and the build fails with "Permission denied". Always exits 0, so the
 # build carries on when BlockFlix isn't running.
 if(WIN32)
-    add_custom_command(TARGET BlockFlix PRE_LINK
-        COMMAND powershell -NoProfile -Command "Stop-Process -Name BlockFlix -Force -ErrorAction SilentlyContinue; exit 0"
-        VERBATIM
-    )
+    # add_custom_command(TARGET BlockFlix PRE_LINK
+    #     COMMAND powershell -NoProfile -Command "Stop-Process -Name BlockFlix -Force -ErrorAction SilentlyContinue; exit 0"
+    #     VERBATIM
+    # )
 endif()
 
 # Makes out-of-range vector/string access abort with a readable message
@@ -63,5 +63,7 @@ add_custom_command(TARGET BlockFlix POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
             ${CMAKE_CURRENT_SOURCE_DIR}/tmdb_dataset/movies_10k.csv
             ${CMAKE_CURRENT_SOURCE_DIR}/tmdb_dataset/movies_70k.csv
+            ${CMAKE_CURRENT_SOURCE_DIR}/tmdb_dataset/movies_500k_dups.csv
+            ${CMAKE_CURRENT_SOURCE_DIR}/tmdb_dataset/movies_1000k_dups.csv
             $<TARGET_FILE_DIR:BlockFlix>
 )

@@ -10,6 +10,8 @@
 #include <QHBoxLayout>
 #include <QTextEdit>
 #include <QPushButton>
+#include <QTableWidget>
+#include <QHeaderView>
 
 #include <chrono>
 #include <iostream>

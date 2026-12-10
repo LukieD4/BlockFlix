@@ -44,10 +44,15 @@ inline std::vector<std::string> split_line(const std::string &line) {
 }
 
 // Reads the whole CSV file and puts into a vector of Movies.
-// If the file can't be opened, the vector is empty.
-inline std::vector<Movie> load_scratch_movies_csv(const std::string &path) {
+// If the file can't be opened, the vector is empty and *opened is set to false,
+// so the caller can show an error.
+inline std::vector<Movie> load_scratch_movies_csv(const std::string &path, bool *opened = nullptr) {
     std::vector<Movie> movies;
     std::ifstream original_file(path);
+
+    if (opened) {
+        *opened = original_file.is_open();
+    }
 
     // clone original file
     std::ofstream write_scratch_file("scratch_" + path);

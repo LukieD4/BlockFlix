@@ -5,6 +5,7 @@ py_fetch_apikeys.py
 __pycache__/
 .vscode/
 build/
+cpp/tmdb_dataset_backup
 
 # This file is used to ignore files which are generated
 # ----------------------------------------------------------------------------

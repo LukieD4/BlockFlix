@@ -1,4 +1,8 @@
 #include "includes.h"
+#include <QCheckBox>
+#include <QFileInfo>
+#include <QMessageBox>
+#include <QSignalBlocker>
 #include "movies.h"
 #include "crud.h"
 #include "clock.h"
@@ -41,6 +45,14 @@ int test() {
 }
 
 
+// Tells the user the csv couldn't be found, and where the app looked for it
+void show_missing_csv_error(QWidget *parent, const std::string &csv_name)
+{
+    QString full_path = QFileInfo(QString::fromStdString(csv_name)).absoluteFilePath();
+    QMessageBox::critical(parent, "CSV file not found",
+        "BlockFlix failed to open \"" + QString::fromStdString(csv_name) + "\".\n\n");
+}
+
 int main(int argc, char *argv[])
 {
     // debug: boot time
@@ -52,7 +64,12 @@ int main(int argc, char *argv[])
 
     // our storage method: a vector holding every Movie for us
     // std::vector<Movie> movies = load_scratch_movies_csv("movies_10k.csv");
-    std::vector<Movie> movies = load_scratch_movies_csv("movies_70k.csv");
+    std::string csv_name = "movies_10k.csv";    // which csv is loaded, crud needs to know the matching scratch_ file
+    bool csv_opened = true;
+    std::vector<Movie> movies = load_scratch_movies_csv(csv_name, &csv_opened);
+    if (!csv_opened) {
+        show_missing_csv_error(nullptr, csv_name);
+    }
 
     // algorithm defauls
     std::string algo_choice = "Bubble Sort";  // default algorithm
@@ -64,7 +81,15 @@ int main(int argc, char *argv[])
 
     QVBoxLayout *layout = new QVBoxLayout(&window);
     QLineEdit *search_box = new QLineEdit;
-    QListWidget *results = new QListWidget;
+    QTableWidget *results = new QTableWidget(0, 3);
+    results->horizontalHeader()->hide();
+    results->verticalHeader()->hide();
+    results->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
+    results->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Fixed);
+    results->setColumnWidth(2, results->fontMetrics().horizontalAdvance(QString("\u2B50").repeated(5) + "5.0 ") + 24);
+    results->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    results->setSelectionBehavior(QAbstractItemView::SelectRows);
+    results->setShowGrid(false);
     search_box->setPlaceholderText("Search movies...");
 
     // dropdown list of movie genres
@@ -92,19 +117,24 @@ int main(int argc, char *argv[])
     QTextEdit *debug_timing_text = new QTextEdit;
     debug_timing_text->setReadOnly(true);
     debug_timing_text->setText("tba");
-    debug_timing_text->setFixedHeight(25); // set a fixed height for the debug text area
+    debug_timing_text->setFixedHeight(25);
 
     // debug dropdown csv
     QComboBox *csv_dropdown = new QComboBox;
     csv_dropdown->addItem("dbg: CSV");
     csv_dropdown->addItem("movies_10k.csv");
     csv_dropdown->addItem("movies_70k.csv");
+    csv_dropdown->addItem("movies_500k_dups.csv");
+    csv_dropdown->addItem("movies_1000k_dups.csv");
 
     // debug algo csv
     QComboBox *algo_dropdown = new QComboBox;
     algo_dropdown->addItem("dbg: Algo");
     algo_dropdown->addItem("Bubble Sort");
     algo_dropdown->addItem("Merge Sort");
+
+    // debug verify: when ticked, every search first checks each row's md5 (see check_for_damage in crud.cpp)
+    QCheckBox *verify_check = new QCheckBox("Verify");
 
     // add the widgets
     // top row: just the search box, so it gets the full width
@@ -119,6 +149,7 @@ int main(int argc, char *argv[])
     controls_row->addWidget(genre_dropdown);
     controls_row->addWidget(csv_dropdown);    // change csv
     controls_row->addWidget(algo_dropdown);   // change algo
+    controls_row->addWidget(verify_check);    // md5 check on every search
     controls_row->addStretch();               // empty space on the right pushes everything left
 
     layout->addLayout(top_row);               // rows stack top to bottom in the vertical layout
@@ -129,23 +160,42 @@ int main(int argc, char *argv[])
 
 
 
-    // Fills the list with every movie whose title contains the typed text
-    auto search = [&](const QString &inputQuery, const QString &genreFilter = "All Genres") {
+    // the row that was clicked last, so clicking it again can deselect it (-1 = none)
+    int last_clicked_row = -1;
 
+    // Fills the list with every movie whose title contains the typed text
+    auto fill_list = [&](const QString &query, const QString &genreFilter) {
+
+        last_clicked_row = -1;                                  // the list is about to be rebuilt, so nothing is selected
         Clock search_clock;
         search_clock.start();
 
-        results->clear();
+        results->setRowCount(0);                                // replaces results->clear()
+        results->setRowCount(static_cast<int>(movies.size()));  // upper bound, trimmed after the loop
         int shown = 0;
 
         for (const Movie &m : movies) {
             QString title = QString::fromStdString(m.title);
             QString genre = QString::fromStdString(m.genres);
-            if (title.contains(inputQuery, Qt::CaseInsensitive) && (genreFilter == "All Genres" || genre == genreFilter)) {
-                results->addItem(title);
+            QString release_date = QString::fromStdString(m.release_date);
+            if (title.contains(query, Qt::CaseInsensitive) && (genreFilter == "All Genres" || genre == genreFilter)) {
+                QTableWidgetItem *title_item = new QTableWidgetItem(title);
+                title_item->setData(Qt::UserRole, m.id);                    // hidden id, so crud knows which movie this row is
+                results->setItem(shown, 0, title_item);                     // title in the left column
+                results->setItem(shown, 1, new QTableWidgetItem(release_date)); // release date in the middle column ISO8601
+                // add stars to the end of the title based on the rating, vote_average is 0-10, so we'll divide 2 to make 5 the max.
+                QString stars = "";
+                for (int i = 1; i <= m.vote_average / 2.0; i++) {          // a whole star each time the rating reaches n+1
+                    stars += "⭐";
+                }
+                stars = stars + QString::number(m.vote_average / 2.0, 'f', 1) + QString(" ");
+                QTableWidgetItem *stars_item = new QTableWidgetItem(stars);
+                stars_item->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);   // rating pushed to the right-hand column
+                results->setItem(shown, 2, stars_item);
                 shown++;
             }
         }
+        results->setRowCount(shown);
 
         double seconds = search_clock.elapsed();   // e.g. 0.027360
         double ms = seconds * 1000.0;              // e.g. 27.360
@@ -159,16 +209,56 @@ int main(int argc, char *argv[])
         std::cout << "\nSearch time: "+std::to_string(seconds) + "s";
     };
 
+    // Runs a search. With Verify ticked, every row's md5 is checked first, so anything dropped is already gone
+    // when the list is filled. fill_list is what check_for_damage uses to show the damaged movie behind its window.
+    auto search = [&](const QString &inputQuery, const QString &genreFilter = "All Genres") {
+        QString query = inputQuery;
+        if (verify_check->isChecked()) {
+            Clock verify_clock;
+            verify_clock.start();
+            check_for_damage(movies, &window, search_box, csv_name,
+                             [&]() { fill_list(search_box->text(), genre_dropdown->currentText()); });
+            std::cout << "\nVerify time: " + verify_clock.elapsed_str();
+            query = search_box->text();             // a damaged movie's title may have been put in the box
+        }
+        fill_list(query, genreFilter);
+    };
+
+    // Clicking the selected row a second time deselects it
+    QObject::connect(results, &QTableWidget::cellClicked, [&](int row, int) {
+        if (row == last_clicked_row) {
+            results->clearSelection();
+            results->setCurrentCell(-1, -1);        // crud reads the current row, so that has to be cleared too
+            last_clicked_row = -1;
+        } else {
+            last_clicked_row = row;
+        }
+    });
+
     // Changes the CSV file being used
     QObject::connect(csv_dropdown, &QComboBox::currentTextChanged, [&](const QString &choice) {
-        movies = load_scratch_movies_csv(choice.toStdString());
+        if (choice == "dbg: CSV") { return; }       // ignores the first entry
+        bool opened = true;
+        std::vector<Movie> loaded = load_scratch_movies_csv(choice.toStdString(), &opened);
+        if (!opened) {
+            show_missing_csv_error(&window, choice.toStdString());
+            // keeps the current csv and puts the dropdown back without firing this again
+            QSignalBlocker blocker(csv_dropdown);
+            int previous = csv_dropdown->findText(QString::fromStdString(csv_name));
+            csv_dropdown->setCurrentIndex(previous >= 0 ? previous : 0);
+            return;
+        }
+        csv_name = choice.toStdString();
+        movies = std::move(loaded);
         search(search_box->text());
     });
 
     // Connects "Manage" to the new CRUD window 
     QObject::connect(manage_btn, &QPushButton::clicked, [&]() {
         // summons new window
-        crud_main(movies);
+        // forwards main's table, the csv name and a refresh to crud
+        crud_main(movies, results, csv_name,
+                  [&]() { search(search_box->text(), genre_dropdown->currentText()); });
     });
 
     // Suggests the sort algorithm
@@ -191,20 +281,27 @@ int main(int argc, char *argv[])
         std::cout << "\nSorting time: "+ascension_clock.elapsed_str();
     });
 
-    // Refreshes list WITH the applied sort algorithm
+    // Refreshes list WITH the genre filter applied
     QObject::connect(genre_dropdown, &QComboBox::currentTextChanged, [&](const QString &choice) {
         Clock genre_dropdown_clock;
         genre_dropdown_clock.start();
         
         search(search_box->text(), choice);
-        std::cout << "\nSorting time: "+genre_dropdown_clock.elapsed_str();
+        std::cout << "\nGenre filtering time: "+genre_dropdown_clock.elapsed_str();
     });
 
     // Run the search every time the text in the box changes
     QObject::connect(submit_btn, &QPushButton::clicked, [&]() {
         search(search_box->text(), genre_dropdown->currentText());
     });
-    search("");                               // fill the list once at the start
+
+    QObject::connect(search_box, &QLineEdit::textChanged, [&](const QString &text) {
+        // if length is 3 or greater run the search automatically
+        if (text.length() >= 3 || text.length() == 0) {
+            search(text, genre_dropdown->currentText());
+        }
+    });
+    search(""); //populates
 
 
 
