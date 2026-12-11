@@ -4,6 +4,9 @@ project(BlockFlix)
 
 set(CMAKE_CXX_STANDARD 17)
 
+# Release builds use -O2 (CMake's GCC default would be -O3).
+set(CMAKE_CXX_FLAGS_RELEASE "-O2 -DNDEBUG")
+
 # Single-config generators (MinGW Makefiles) ignore "--config Debug",
 # so default to a Debug build when none is chosen. This adds -g for GDB.
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)

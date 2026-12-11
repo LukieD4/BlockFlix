@@ -11,38 +11,9 @@
 #include <iostream>
 #include <vector>
 
-
-
 using namespace std;
 
-struct Node {
-    int value;
-    Node *next_node_ptr;
-};
 
-
-int test() {
-    // Pointer in RAM holding no address yet, but holds the value of nullptr (points to nothing)
-    Node *head = nullptr;
-
-    // "8 bytes" on 64-bit systems, "4 bytes" on 32-bit systems. Interesting.
-    std::cout << "Size of nullptr: " << sizeof(nullptr) << "\n";
-
-
-    for (int i=1; i<=3; i++) {
-        Node *n = new Node; // adds a new Node to memory, n holds its address
-
-        n->value = i; // -> follows the pointer
-        n->next_node_ptr = head; // new node points what was the first node
-        head = n; // points at the new node
-    }
-
-    for (Node *cur = head; cur != nullptr; cur = cur->next_node_ptr) {
-        std::cout << cur->value << "\n";    // prints 3, 2, 1
-    }
-
-    return 0;
-}
 
 
 // Tells the user the csv couldn't be found, and where the app looked for it
@@ -150,6 +121,10 @@ int main(int argc, char *argv[])
     controls_row->addWidget(csv_dropdown);    // change csv
     controls_row->addWidget(algo_dropdown);   // change algo
     controls_row->addWidget(verify_check);    // md5 check on every search
+    // added either way so the layout owns (and later frees) them; hidden outside developer mode
+    csv_dropdown->setVisible(DEVELOPER_MODE);
+    algo_dropdown->setVisible(DEVELOPER_MODE);
+    verify_check->setVisible(DEVELOPER_MODE);
     controls_row->addStretch();               // empty space on the right pushes everything left
 
     layout->addLayout(top_row);               // rows stack top to bottom in the vertical layout

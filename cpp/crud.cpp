@@ -441,6 +441,7 @@ void crud_main(std::vector<Movie> &movies, QTableWidget *results,
     button_row->addWidget(delete_btn);
     layout->addLayout(button_row);
     layout->addWidget(sabotage_check);
+    sabotage_check->setVisible(DEVELOPER_MODE);     // debug only, hidden outside developer mode
 
     // status line at the bottom
     QLabel *status = new QLabel(QString("%1 movies loaded").arg(movies.size()));
@@ -541,7 +542,7 @@ void crud_main(std::vector<Movie> &movies, QTableWidget *results,
         }
         QString title = results->item(results->currentRow(), 0)->text();
         QMessageBox::StandardButton answer = QMessageBox::question(
-            window, "Delete movie", "Delete \"" + title + "\" from this session's copy?\nThe original csv is not changed.",
+            window, "Delete movie", "Delete \"" + title + "?",
             QMessageBox::Yes | QMessageBox::No);
         if (answer != QMessageBox::Yes) {
             return;

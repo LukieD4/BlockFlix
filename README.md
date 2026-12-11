@@ -100,4 +100,4 @@ The application will allow you to add your own records however modified csvs wil
 - Browsing via the search bar using generic substring recognition
 - Preview ratings and titles
 - Edit entries from within the catalogue
-- Change between different seaarching algorithms (Developer bool only; see `main.cpp`)
+- Change between different seaarching algorithms (Developer bool only; see `movies.h`)

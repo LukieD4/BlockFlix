@@ -5,6 +5,9 @@
 
 const int CSV_TOTAL_COLUMNS = 7;
 
+// true shows the debug widgets (csv / algo dropdowns, Verify, Sabotage). Shared by main.cpp and crud.cpp.
+inline constexpr bool DEVELOPER_MODE = true;
+
 // defines movie genres. Hardcoding it makes my life easier
 const std::vector<std::string> GENRES = {
     "Adventure", "Fantasy", "Animation", "Drama", "Horror", "Action",
