@@ -21,18 +21,14 @@ namespace {
 // Spaces at the start / end are not part of the value, "  Heat " becomes "Heat".
 std::string trim(const std::string &text) {
     size_t first = text.find_first_not_of(" \t\r\n");
-    if (first == std::string::npos) {
-        return "";
-    }
+    if (first == std::string::npos) { return ""; }
     size_t last = text.find_last_not_of(" \t\r\n");
     return text.substr(first, last - first + 1);
 }
 
 // A field with a comma, quote or line break has to sit inside quotes
 std::string quote_csv_field(const std::string &field) {
-    if (field.find_first_of(",\"\r\n") == std::string::npos) {
-        return field;
-    }
+    if (field.find_first_of(",\"\r\n") == std::string::npos) { return field; }
     std::string quoted = "\"";
     for (char c : field) {
         if (c == '"') {
@@ -57,9 +53,7 @@ std::string make_csv_line(const std::vector<std::string> &fields, const std::str
 // Every line of the file (header included) as text. false if the file can't be opened.
 bool read_lines(const std::string &path, std::vector<std::string> &lines) {
     std::ifstream in(path);
-    if (!in) {
-        return false;
-    }
+    if (!in) { return false; }
     std::string line;
     while (std::getline(in, line)) {
         if (!line.empty() && line.back() == '\r') {
@@ -73,9 +67,7 @@ bool read_lines(const std::string &path, std::vector<std::string> &lines) {
 // Replaces the whole file with these lines
 bool write_lines(const std::string &path, const std::vector<std::string> &lines) {
     std::ofstream out(path, std::ios::trunc);
-    if (!out) {
-        return false;
-    }
+    if (!out) { return false;}
     for (const std::string &line : lines) {
         out << line << "\n";
     }
@@ -134,7 +126,7 @@ std::vector<std::string> parse_csv_line(const std::string &line) {
 
 
 std::string validate_title(const std::string &title) {
-    if (title.empty()) {
+    if (title.empty()){
         return "Title cannot be empty.";
     }
     if (title.size() > 200) {
@@ -171,9 +163,7 @@ std::string validate_release_date(const std::string &date) {
 }
 
 std::string validate_genre(const std::string &genre) {
-    if (genre.empty()) {
-        return "Choose at least one genre.";
-    }
+    if (genre.empty()) { return "Choose at least one genre.";}
     // a movie can have several genres, written like "Action, Drama". Each one has to be a real genre.
     std::vector<std::string> seen;
     for (const std::string &piece : parse_csv_line(genre)) {      // cuts at each comma
@@ -197,9 +187,7 @@ std::string validate_rating(const std::string &rating) {
     std::string whole = rating.substr(0, dot);
     std::string decimals = (dot == std::string::npos) ? "" : rating.substr(dot + 1);
 
-    if (whole.empty() || whole.size() > 2) {
-        return message;
-    }
+    if (whole.empty() || whole.size() > 2) { return message;}
     if (dot != std::string::npos && (decimals.empty() || decimals.size() > 3)) {
         return message;
     }
@@ -267,14 +255,10 @@ std::string add_movie(std::vector<Movie> &movies, const std::string &title, cons
                                      sabotage ? "0" : "");
 
     std::ofstream out(scratch_path, std::ios::app);   // app = add to the end of the file, nothing else is rewritten
-    if (!out) {
-        return "Could not write " + scratch_path + ". Nothing was added.";
-    }
+    if (!out) { return "Could not write " + scratch_path + ". Nothing was added.";}
     out << line << "\n";
     out.flush();
-    if (!out.good()) {
-        return "Could not write " + scratch_path + ". Nothing was added.";
-    }
+    if (!out.good()) {return "Could not write " + scratch_path + ". Nothing was added."; }
 
     Movie movie;
     movie.id = new_id;
@@ -309,25 +293,17 @@ std::string update_movie(std::vector<Movie> &movies, int id, const std::string &
     }
 
     int index = find_movie_index(movies, id);
-    if (index < 0) {
-        return "That movie no longer exists.";
-    }
+    if (index < 0) { return "That movie no longer exists.";  }
 
     std::vector<std::string> lines;
-    if (!read_lines(scratch_path, lines)) {
-        return "Could not read " + scratch_path + ".";
-    }
+    if (!read_lines(scratch_path, lines)) { return "Could not read " + scratch_path + ".";}
     int line_index = find_line_index(lines, id);
-    if (line_index < 0) {
-        return "That movie is not in " + scratch_path + ".";
-    }
+    if (line_index < 0) { return "That movie is not in " + scratch_path + ".";}
 
     // only this one line is rebuilt. Popularity, rating and votes stay as the original text, so they are
     // not rounded, and the md5 is worked out again because the row has changed.
     std::vector<std::string> fields = parse_csv_line(lines[line_index]);
-    if (fields.size() < CSV_TOTAL_COLUMNS) {
-        return "That row in " + scratch_path + " is damaged.";
-    }
+    if (fields.size() < CSV_TOTAL_COLUMNS) {return "That row in " + scratch_path + " is damaged.";}
     fields.resize(CSV_TOTAL_COLUMNS);                 // drops the old md5 on the end
     if (!new_title.empty()) fields[1] = new_title;
     if (!new_date.empty())  fields[2] = new_date;
@@ -349,23 +325,16 @@ std::string update_movie(std::vector<Movie> &movies, int id, const std::string &
 std::string delete_movie(std::vector<Movie> &movies, int id, const std::string &scratch_path)
 {
     int index = find_movie_index(movies, id);
-    if (index < 0) {
-        return "That movie no longer exists.";
-    }
+    if (index < 0) { return "That movie no longer exists.";}
 
     std::vector<std::string> lines;
-    if (!read_lines(scratch_path, lines)) {
-        return "Could not read " + scratch_path + ".";
-    }
+    if (!read_lines(scratch_path, lines)) { return "Could not read " + scratch_path + ".";}
+    
     int line_index = find_line_index(lines, id);
-    if (line_index < 0) {
-        return "That movie is not in " + scratch_path + ".";
-    }
+    if (line_index < 0) { return "That movie is not in " + scratch_path + ".";}
 
     lines.erase(lines.begin() + line_index);          // everything after it shifts up one, O(n)
-    if (!write_lines(scratch_path, lines)) {
-        return "Could not write " + scratch_path + ". Nothing was deleted.";
-    }
+    if (!write_lines(scratch_path, lines)) { return "Could not write " + scratch_path + ". Nothing was deleted.";}
 
     movies.erase(movies.begin() + index);
     return "";
@@ -407,10 +376,9 @@ std::string repair_movie(int id, const std::string &scratch_path)
     if (!read_lines(scratch_path, lines)) {
         return "Could not read " + scratch_path + ".";
     }
+
     int line_index = find_line_index(lines, id);
-    if (line_index < 0) {
-        return "That movie is not in " + scratch_path + ".";
-    }
+    if (line_index < 0) { return "That movie is not in " + scratch_path + ".";}
 
     std::vector<std::string> fields = parse_csv_line(lines[line_index]);
     if (fields.size() < CSV_TOTAL_COLUMNS) {
@@ -419,9 +387,7 @@ std::string repair_movie(int id, const std::string &scratch_path)
     fields.resize(CSV_TOTAL_COLUMNS);                 // the wrong md5 is thrown away
     lines[line_index] = make_csv_line(fields);        // and a new one is worked out from the values
 
-    if (!write_lines(scratch_path, lines)) {
-        return "Could not write " + scratch_path + ". Nothing was repaired.";
-    }
+    if (!write_lines(scratch_path, lines)) {return "Could not write " + scratch_path + ". Nothing was repaired.";}
     return "";
 }
 

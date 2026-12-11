@@ -3,10 +3,8 @@
 ## Contents
 
 - [Guide: Running C++](#guideruncp)
-- [Guide: Running Python](#guiderunpy)
-- [Overview](#overview)
-- [Features](#features)
-- [References](#references)
+- [Overview](#Overview)
+- [Features](#Features)
 
 
 ###### Guide: Running C++
@@ -93,8 +91,13 @@ You can finally run and compile the C++ application via the `run (Utility)` by p
 
 
 ## Overview
-TBD
+A light-weight movie catalogue for browsing records from either 10k, 70k, 500k or 1m csv entries.  
+
+The application will allow you to add your own records however modified csvs will not persist once the session closes- this is due to thorough experiments and I did not want the original csv being overwritten.
+
 ## Features
-TBD
-## References
-TBD
+- Create, Read, Update, Destroy (CRUD)
+- Browsing via the search bar using generic substring recognition
+- Preview ratings and titles
+- Edit entries from within the catalogue
+- Change between different seaarching algorithms (Developer bool only; see `main.cpp`)
